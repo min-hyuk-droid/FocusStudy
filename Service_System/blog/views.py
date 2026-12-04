@@ -99,7 +99,7 @@ class BlogImages(viewsets.ModelViewSet):
 
 class ImageViewSet(viewsets.ReadOnlyModelViewSet):
     """[요구조건 2-4] Image 목록·획득 API (보안키로 로그인한 사용자만)
-    GET /api/images/?from=YYYY-MM-DD&to=YYYY-MM-DD  목록 (게시일 기준 기간 필터, 최신 먼저)
+    GET /api/images/?session=&from=YYYY-MM-DD&to=YYYY-MM-DD  목록 (공부 세션·게시일 기간 필터, 최신 먼저)
     GET /api/images/{id}/                             사진 정보
     GET /api/images/{id}/file/                        사진 파일"""
     serializer_class = ImageSerializer
@@ -107,6 +107,11 @@ class ImageViewSet(viewsets.ReadOnlyModelViewSet):
 
     def get_queryset(self):
         posts = Post.objects.order_by('-published_date', '-id')
+        session = self.request.query_params.get('session')
+        if session:
+            if not session.isdecimal():
+                raise ValidationError({'session': '세션 번호(정수)를 입력하세요.'})
+            posts = posts.filter(session_id=int(session))
         for param, lookup in (('from', 'published_date__date__gte'), ('to', 'published_date__date__lte')):
             value = self.request.query_params.get(param)
             if value:

@@ -7,6 +7,7 @@ from blog.views import ThrottledAuthToken
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('', include('blog.urls')),
+    path('', include('focus.urls')),
     path('api-token-auth/', ThrottledAuthToken.as_view()),
 ]
 

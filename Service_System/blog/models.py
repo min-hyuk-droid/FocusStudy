@@ -10,6 +10,9 @@ class Post(models.Model):
     created_date = models.DateTimeField(default=timezone.now)
     published_date = models.DateTimeField(blank=True, null=True)
     image = models.ImageField(upload_to='images/%Y/%m/%d/', default='images/default_error.png')
+    # FocusStudy: Edge 가 공부 중에 올린 사진이면 그 공부 세션
+    session = models.ForeignKey('focus.StudySession', on_delete=models.SET_NULL, null=True, blank=True,
+                                related_name='images')
 
     def publish(self):
         self.published_date = timezone.now()
