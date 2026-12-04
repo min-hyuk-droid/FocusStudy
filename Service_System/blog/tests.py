@@ -315,7 +315,7 @@ class CreateAppUserCommandTest(TestCase):
     def test_create_and_rerun(self):
         out = io.StringIO()
         call_command('create_app_user', stdout=out, stderr=io.StringIO())
-        user = User.objects.get(username='photoviewer')
+        user = User.objects.get(username='student')
         self.assertFalse(user.is_staff or user.is_superuser)
         self.assertFalse(user.has_usable_password())
         self.assertEqual(out.getvalue().strip(), Token.objects.get(user=user).key)
@@ -325,7 +325,7 @@ class CreateAppUserCommandTest(TestCase):
 
     def test_rerun_keeps_password_set_later(self):
         call_command('create_app_user', stdout=io.StringIO(), stderr=io.StringIO())
-        user = User.objects.get(username='photoviewer')
+        user = User.objects.get(username='student')
         user.set_password('pw-12345')
         user.save()
         call_command('create_app_user', stdout=io.StringIO(), stderr=io.StringIO())
