@@ -5,8 +5,9 @@ detect.py 에서 ChangeDetection 대신 FocusDetection 을 쓴다 (# added 표�
 
 1. 백그라운드에서 SESSION_POLL 초마다 GET /api/sessions/active/ -> 진행 중 세션·얼굴 흐림 설정
 2. 세션이 없으면 판정하지 않는다 (대기)
-3. phone_start: 휴대폰이 보인 마지막 프레임을 320x240 으로 줄여 /api_root/Post/ 에 게시(세션 연결)한 뒤
-   POST /api/sessions/{id}/events/ {type, at, image}
+3. phone_start: 휴대폰이 보인 마지막 프레임을 (얼굴 흐림을 켰으면 [F3] 얼굴을 흐린 뒤) 320x240 으로 줄여
+   /api_root/Post/ 에 게시(세션 연결)하고 POST /api/sessions/{id}/events/ {type, at, image}
+   얼굴 흐림을 켰는데 얼굴 검출 모델을 쓸 수 없으면 사진 없이 기록만 남긴다
 4. phone_end, short_check, away_start, away_end: 사진 없이 시각만 기록
 """
 import os
@@ -18,6 +19,7 @@ import cv2
 import requests
 
 from changedetection import ChangeDetection, save_jpg
+from face_blur import FaceBlurrer
 from focus_tracker import FocusConfig, FocusTracker, analyze
 
 PHOTO_SIZE = (320, 240)
@@ -42,6 +44,7 @@ class FocusDetection(ChangeDetection):
         self.face_blur = False
         self.tracked_session = None  # 지금 판정 중인 세션
         self.last_phone_frame = None
+        self.blurrer = None  # 얼굴 흐림을 처음 켤 때 모델을 읽음
         threading.Thread(target=self._poll_loop, daemon=True).start()
         print(f'[FocusStudy] 감시 준비: 휴대폰 유예 {self.cfg.phone_grace:.0f}초, 자리 비움 {self.cfg.away_after:.0f}초, '
               f'연속 {self.cfg.n_frames}프레임, 세션 확인 {self.poll_interval:.0f}초마다')
@@ -80,14 +83,28 @@ class FocusDetection(ChangeDetection):
             body['started_at'] = iso(event.started_at)
         photo = ''
         try:
-            if event.type == 'phone_start' and self.last_phone_frame is not None:
-                body['image'] = self._post_photo(session_id, self.last_phone_frame, save_dir)
-                photo = f' 사진 #{body["image"]}'
+            frame = self.last_phone_frame if event.type == 'phone_start' else None
+            if frame is not None and self.face_blur:
+                frame, photo = self._blur(frame)
+            if frame is not None:
+                body['image'] = self._post_photo(session_id, frame, save_dir)
+                photo += f' 사진 #{body["image"]}'
             res = requests.post(f'{self.HOST}/api/sessions/{session_id}/events/', json=body,
                                 headers=self.headers, timeout=10)
             print(f'[FocusStudy] {clock(time.time())} 세션 {session_id} {event} (시각 {clock(event.at)}){photo} -> {res.status_code}')
         except (requests.RequestException, OSError, ValueError, KeyError) as e:  # 기록이 실패해도 감시는 계속
             print(f'[FocusStudy] {event.type} 기록 실패:', e)
+
+    def _blur(self, frame):
+        """[F3] 얼굴 흐림. 검출기를 쓸 수 없으면 (None, 사유) -> 사진을 올리지 않음"""
+        if self.blurrer is None:
+            self.blurrer = FaceBlurrer()
+            if not self.blurrer.ready:
+                print('[FocusStudy] 얼굴 흐림 사용 불가:', self.blurrer.error)
+        if not self.blurrer.ready:
+            return None, ' (얼굴 흐림 불가 -> 사진 게시 안 함)'
+        blurred, count = self.blurrer.blur(frame)
+        return blurred, f' 얼굴 {count}개 흐림'
 
     # ---- detect.py 에서 프레임마다 호출 ----
     def add(self, names, detected, save_dir, image, boxes=()):
