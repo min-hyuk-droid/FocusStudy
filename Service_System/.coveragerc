@@ -1,6 +1,6 @@
 [run]
-# 강의자료 ch04 64·68p 처럼 테스트 코드(blog/tests.py)도 측정 대상에 포함
-source = blog, mysite
+# 강의자료 ch04 64·68p 처럼 테스트 코드(blog/tests.py, focus/tests.py)도 측정 대상에 포함
+source = blog, focus, mysite
 omit =
     */migrations/*
     mysite/asgi.py
@@ -8,4 +8,4 @@ omit =
 
 [html]
 directory = htmlcov
-title = PhotoBlogServer API Test Coverage
+title = FocusStudy Service API Test Coverage

@@ -65,7 +65,7 @@ from utils.general import (
     xyxy2xywh,
 )
 from utils.torch_utils import select_device, smart_inference_mode
-from changedetection import ChangeDetection  # added
+from focusdetection import FocusDetection  # added (FocusStudy: ChangeDetection 확장)
 
 
 @smart_inference_mode()
@@ -199,7 +199,7 @@ def run(
                 writer.writeheader()
             writer.writerow(data)
 
-    cd = ChangeDetection(names)  # added
+    cd = FocusDetection(names)  # added
 
     # Run inference
     model.warmup(imgsz=(1 if pt or model.triton else bs, 3, *imgsz))  # warmup
@@ -247,6 +247,7 @@ def run(
             imc = im0.copy() if save_crop else im0  # for save_crop
             annotator = Annotator(im0, line_width=line_thickness, example=str(names))
             detected = [0 for i in range(len(names))]  # added
+            boxes = []  # added (FocusStudy: 본인·휴대폰 위치 판정용)
             if len(det):
                 # Rescale boxes from img_size to im0 size
                 det[:, :4] = scale_boxes(im.shape[2:], det[:, :4], im0.shape).round()
@@ -259,6 +260,7 @@ def run(
                 # Write results
                 for *xyxy, conf, cls in reversed(det):
                     detected[int(cls)] = 1  # added
+                    boxes.append((int(cls), float(conf), [float(v) for v in xyxy]))  # added
                     c = int(cls)  # integer class
                     label = names[c]
                     confidence = float(conf)
@@ -287,7 +289,7 @@ def run(
 
             # Stream results
             im0 = annotator.result()
-            cd.add(names, detected, save_dir, im0)  # added
+            cd.add(names, detected, save_dir, im0, boxes)  # added
             if view_img:
                 if platform.system() == "Linux" and p not in windows:
                     windows.append(p)
