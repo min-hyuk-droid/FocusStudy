@@ -65,6 +65,7 @@ from utils.general import (
     xyxy2xywh,
 )
 from utils.torch_utils import select_device, smart_inference_mode
+from changedetection import ChangeDetection  # added
 
 
 @smart_inference_mode()
@@ -198,6 +199,8 @@ def run(
                 writer.writeheader()
             writer.writerow(data)
 
+    cd = ChangeDetection(names)  # added
+
     # Run inference
     model.warmup(imgsz=(1 if pt or model.triton else bs, 3, *imgsz))  # warmup
     seen, windows, dt = 0, [], (Profile(device=device), Profile(device=device), Profile(device=device))
@@ -243,6 +246,7 @@ def run(
             gn = torch.tensor(im0.shape)[[1, 0, 1, 0]]  # normalization gain whwh
             imc = im0.copy() if save_crop else im0  # for save_crop
             annotator = Annotator(im0, line_width=line_thickness, example=str(names))
+            detected = [0 for i in range(len(names))]  # added
             if len(det):
                 # Rescale boxes from img_size to im0 size
                 det[:, :4] = scale_boxes(im.shape[2:], det[:, :4], im0.shape).round()
@@ -254,6 +258,7 @@ def run(
 
                 # Write results
                 for *xyxy, conf, cls in reversed(det):
+                    detected[int(cls)] = 1  # added
                     c = int(cls)  # integer class
                     label = names[c]
                     confidence = float(conf)
@@ -282,6 +287,7 @@ def run(
 
             # Stream results
             im0 = annotator.result()
+            cd.add(names, detected, save_dir, im0)  # added
             if view_img:
                 if platform.system() == "Linux" and p not in windows:
                     windows.append(p)
