@@ -18,6 +18,14 @@ class PostSerializer(serializers.ModelSerializer):
         fields = ('id', 'author', 'author_name', 'title', 'text',
                   'created_date', 'published_date', 'image', 'session')
 
+    def to_representation(self, post):
+        # [F3] 사진 주소는 공개 /media/ 대신 본인 인증이 필요한 /api/images/{id}/file/
+        data = super().to_representation(post)
+        request = self.context.get('request')
+        if request is not None:
+            data['image'] = request.build_absolute_uri(reverse('image-file', args=[post.pk]))
+        return data
+
     def validate_session(self, session):
         # Edge 는 본인 공부 세션에만 사진을 붙일 수 있다
         if session is not None and session.user_id != self.context['request'].user.id:

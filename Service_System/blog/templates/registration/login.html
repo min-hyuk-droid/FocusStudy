@@ -1,0 +1,16 @@
+{% extends 'blog/base.html' %}
+
+{% block content %}
+<form method="post" class="login-box">
+    {% csrf_token %}
+    <h1>로그인</h1>
+    <p>공부 중 찍힌 사진은 본인만 볼 수 있습니다.</p>
+    {% if form.errors %}<p class="error">아이디 또는 비밀번호가 맞지 않습니다.</p>{% endif %}
+    <label for="id_username">아이디</label>
+    {{ form.username }}
+    <label for="id_password">비밀번호</label>
+    {{ form.password }}
+    <input type="hidden" name="next" value="{{ next }}">
+    <button type="submit" class="btn-yellow">로그인</button>
+</form>
+{% endblock %}

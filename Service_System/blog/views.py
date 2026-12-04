@@ -1,7 +1,6 @@
 import mimetypes
 
-from django.conf import settings
-from django.http import FileResponse, Http404, HttpResponseForbidden
+from django.http import FileResponse, Http404
 from django.shortcuts import render, get_object_or_404, redirect
 from django.utils import timezone
 from django.utils.dateparse import parse_date
@@ -12,19 +11,21 @@ from rest_framework import viewsets, filters, permissions
 from rest_framework.authtoken.views import ObtainAuthToken
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
-from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
 from .serializers import ImageSerializer, PostSerializer
 from .permissions import IsAuthorOrReadOnly
 
+# [F3 개인정보 보호] 공부 중 찍힌 사진은 로그인한 본인만 본다 (다른 사람 글은 목록에 없고 주소로 열어도 404)
+@login_required
 def post_list(request):
     posts = Post.objects.filter(
-        published_date__lte=timezone.now()
+        author=request.user, published_date__lte=timezone.now()
     ).order_by('-published_date')
     return render(request, 'blog/post_list.html', {'posts': posts})
 
+@login_required
 def post_detail(request, pk):
-    post = get_object_or_404(Post, pk=pk)
+    post = get_object_or_404(Post, pk=pk, author=request.user)
     return render(request, 'blog/post_detail.html', {'post': post})
 
 @login_required
@@ -43,10 +44,7 @@ def post_new(request):
 
 @login_required
 def post_edit(request, pk):
-    post = get_object_or_404(Post, pk=pk)
-    # [편의기능] API 와 같은 규칙: 작성자 본인(또는 관리자)만 수정, 작성자는 바뀌지 않음
-    if post.author != request.user and not request.user.is_staff:
-        return HttpResponseForbidden('작성자만 수정할 수 있습니다.')
+    post = get_object_or_404(Post, pk=pk, author=request.user)  # 본인 글만
     if request.method == "POST":
         form = PostForm(request.POST, request.FILES, instance=post)
         if form.is_valid():
@@ -74,31 +72,20 @@ class BlogImages(viewsets.ModelViewSet):
     # [편의기능] ?search=키워드 로 제목/본문 검색
     filter_backends = [filters.SearchFilter]
     search_fields = ['title', 'text']
-    # [편의기능] 조회는 누구나, 작성은 로그인/토큰 사용자, 수정·삭제는 작성자만
-    permission_classes = [permissions.IsAuthenticatedOrReadOnly, IsAuthorOrReadOnly]
+    # [F3] 조회·작성·수정·삭제 모두 보안키 필요, 본인 글만
+    permission_classes = [permissions.IsAuthenticated, IsAuthorOrReadOnly]
+
+    def get_queryset(self):
+        return super().get_queryset().filter(author=self.request.user)
 
     def perform_create(self, serializer):
         # 앱에서 게시일을 보내지 않으면 지금 시각으로 게시 (웹 목록에도 바로 보이도록)
         published = serializer.validated_data.get('published_date') or timezone.now()
         serializer.save(author=self.request.user, published_date=published)
 
-    @action(detail=False, methods=['get'])
-    def alerts(self, request):
-        # [편의기능] 침입 알림: YOLOv5 Edge 가 올린 검출만 돌려줌 (앱이 직접 올린 사진은 알리지 않음)
-        detections = Post.objects.filter(author__username=settings.EDGE_USERNAME)
-        after = request.query_params.get('after')
-        if after is None:
-            # 감시를 막 시작한 앱의 기준점: 가장 최근 검출 1개 (지난 검출을 한꺼번에 알리지 않도록)
-            posts = detections.order_by('-id')[:1]
-        elif after.isdecimal():
-            posts = detections.filter(id__gt=int(after)).order_by('id')
-        else:
-            raise ValidationError({'after': '게시물 번호(0 이상의 정수)를 입력하세요.'})
-        return Response(self.get_serializer(posts, many=True).data)
-
 
 class ImageViewSet(viewsets.ReadOnlyModelViewSet):
-    """[요구조건 2-4] Image 목록·획득 API (보안키로 로그인한 사용자만)
+    """[요구조건 2-4] Image 목록·획득 API (보안키로 로그인한 사용자 본인 사진만 [F3])
     GET /api/images/?session=&from=YYYY-MM-DD&to=YYYY-MM-DD  목록 (공부 세션·게시일 기간 필터, 최신 먼저)
     GET /api/images/{id}/                             사진 정보
     GET /api/images/{id}/file/                        사진 파일"""
@@ -106,7 +93,7 @@ class ImageViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):
-        posts = Post.objects.order_by('-published_date', '-id')
+        posts = Post.objects.filter(author=self.request.user).order_by('-published_date', '-id')
         session = self.request.query_params.get('session')
         if session:
             if not session.isdecimal():

@@ -78,28 +78,42 @@ class PostApiTest(MediaTestMixin, TestCase):
         self.client.credentials(HTTP_AUTHORIZATION=f'{keyword} {self.token.key}')
 
     # ---- GET ----
-    def test_get_list_is_json_array(self):
+    def test_list_requires_token(self):
+        self.assertEqual(self.client.get(API_URL).status_code, 401)
+        self.assertEqual(self.client.get(f'{API_URL}{self.p1.pk}/').status_code, 401)
+
+    def test_get_list_is_json_array_of_own_posts(self):
+        self.auth()
         res = self.client.get(API_URL)
         self.assertEqual(res.status_code, 200)
         data = res.json()
-        self.assertEqual([p['title'] for p in data], ['우주이야기', '서진이'])  # 최신 글 먼저
-        self.assertTrue(data[0]['image'].startswith('http://testserver/media/images/'))
-        self.assertEqual(data[1]['author_name'], 'kiok')
+        self.assertEqual([p['title'] for p in data], ['서진이'])  # [F3] 다른 사람 글(우주이야기)은 없음
+        self.assertEqual(data[0]['image'], f'http://testserver/api/images/{self.p1.pk}/file/')
+        self.assertEqual(data[0]['author_name'], 'kiok')
+
+    def test_newest_first(self):
+        Post.objects.create(author=self.user, title='새 글', text='x', published_date=timezone.now())
+        self.auth()
+        self.assertEqual([p['title'] for p in self.client.get(API_URL).json()], ['새 글', '서진이'])
 
     def test_allowed_methods(self):
+        self.auth()
         res = self.client.options(API_URL)
         for method in ('GET', 'POST', 'HEAD', 'OPTIONS'):
             self.assertIn(method, res['Allow'])
 
     def test_get_detail(self):
+        self.auth()
         res = self.client.get(f'{API_URL}{self.p1.pk}/')
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.json()['title'], '서진이')
+        self.assertEqual(self.client.get(f'{API_URL}{self.p2.pk}/').status_code, 404)  # 다른 사람 글
 
     def test_search(self):
-        res = self.client.get(API_URL, {'search': '성운'})
-        self.assertEqual([p['title'] for p in res.json()], ['우주이야기'])
-        res = self.client.get(API_URL, {'search': '없는단어'})
+        self.auth()
+        res = self.client.get(API_URL, {'search': '그림'})
+        self.assertEqual([p['title'] for p in res.json()], ['서진이'])
+        res = self.client.get(API_URL, {'search': '성운'})  # 다른 사람 글은 검색에도 안 나옴
         self.assertEqual(res.json(), [])
 
     # ---- POST ----
@@ -117,7 +131,7 @@ class PostApiTest(MediaTestMixin, TestCase):
             body = res.json()
             self.assertEqual(body['author'], self.user.pk)
             self.assertIsNotNone(body['published_date'])  # 게시일 자동 지정
-            self.assertIn('/media/images/', body['image'])
+            self.assertIn('/api/images/', body['image'])
         self.assertEqual(Post.objects.filter(title__startswith='업로드').count(), 2)
 
     def test_post_keeps_given_published_date(self):
@@ -147,14 +161,13 @@ class PostApiTest(MediaTestMixin, TestCase):
 
     def test_other_user_cannot_delete_or_edit(self):
         self.auth()
-        self.assertEqual(self.client.delete(f'{API_URL}{self.p2.pk}/').status_code, 403)
-        self.assertEqual(self.client.patch(f'{API_URL}{self.p2.pk}/', {'title': 'x'}).status_code, 403)
+        self.assertEqual(self.client.delete(f'{API_URL}{self.p2.pk}/').status_code, 404)
+        self.assertEqual(self.client.patch(f'{API_URL}{self.p2.pk}/', {'title': 'x'}).status_code, 404)
         self.assertTrue(Post.objects.filter(pk=self.p2.pk).exists())
 
-    def test_staff_can_delete_any(self):
-        admin = User.objects.create_superuser('admin2', password='pw-12345')
-        self.client.force_authenticate(admin)
-        self.assertEqual(self.client.delete(f'{API_URL}{self.p2.pk}/').status_code, 204)
+    def test_media_folder_is_not_public(self):
+        """[F3] 업로드 사진 파일 주소(/media/...)를 알아도 받을 수 없다"""
+        self.assertEqual(self.client.get('/' + 'media/' + self.p1.image.name).status_code, 404)
 
 
 @override_settings(MEDIA_ROOT=MEDIA_ROOT)
@@ -166,17 +179,40 @@ class WebViewTest(MediaTestMixin, TestCase):
         self.post = Post.objects.create(author=self.user, title='웹 글', text='본문',
                                         published_date=timezone.now())
 
-    def test_list_and_detail(self):
-        res = self.client.get(reverse('post_list'))
-        self.assertContains(res, 'Photo blog')
-        self.assertContains(res, '웹 글')
-        res = self.client.get(reverse('post_detail', kwargs={'pk': self.post.pk}))
-        self.assertContains(res, '본문')
+    def test_requires_login(self):
+        for url in (reverse('post_list'), reverse('post_detail', kwargs={'pk': self.post.pk}), reverse('post_new')):
+            res = self.client.get(url)
+            self.assertEqual(res.status_code, 302, url)
+            self.assertTrue(res['Location'].startswith('/accounts/login/'), res['Location'])
 
-    def test_new_requires_login(self):
-        res = self.client.get(reverse('post_new'))
-        self.assertEqual(res.status_code, 302)
-        self.assertIn('/admin/login/', res['Location'])
+    def test_login_page(self):
+        res = self.client.get('/accounts/login/')
+        self.assertContains(res, '로그인')
+        res = self.client.post('/accounts/login/', {'username': 'kiok', 'password': 'pw-12345'})
+        self.assertRedirects(res, '/')
+        self.assertContains(self.client.get('/'), '웹 글')
+        res = self.client.post('/accounts/logout/')
+        self.assertRedirects(res, '/accounts/login/')
+
+    def test_list_and_detail_show_only_own(self):
+        other = User.objects.create_user('other', password='pw-12345')
+        theirs = Post.objects.create(author=other, title='남의 글', text='비밀', published_date=timezone.now())
+        self.client.force_login(self.user)
+        res = self.client.get(reverse('post_list'))
+        self.assertContains(res, 'FocusStudy')
+        self.assertContains(res, '웹 글')
+        self.assertNotContains(res, '남의 글')
+        self.assertContains(res, f'/api/images/{self.post.pk}/file/')  # 사진도 인증이 필요한 주소로
+        self.assertContains(self.client.get(reverse('post_detail', kwargs={'pk': self.post.pk})), '본문')
+        self.assertEqual(self.client.get(reverse('post_detail', kwargs={'pk': theirs.pk})).status_code, 404)
+
+    def test_web_session_can_load_own_photo_only(self):
+        mine = Post.objects.create(author=self.user, title='사진', text='x', image=make_image('w.jpg'))
+        other = User.objects.create_user('other', password='pw-12345')
+        theirs = Post.objects.create(author=other, title='남의 사진', text='x', image=make_image('o.jpg'))
+        self.client.force_login(self.user)
+        self.assertEqual(self.client.get(f'/api/images/{mine.pk}/file/').status_code, 200)
+        self.assertEqual(self.client.get(f'/api/images/{theirs.pk}/file/').status_code, 404)
 
     def test_new_and_edit(self):
         self.client.force_login(self.user)
@@ -189,29 +225,16 @@ class WebViewTest(MediaTestMixin, TestCase):
         self.assertEqual(self.client.get(url).status_code, 200)
         self.client.post(url, {'title': '수정된 글', 'text': '내용'})
         self.assertEqual(Post.objects.get(pk=new.pk).title, '수정된 글')
+        self.assertContains(self.client.get(reverse('post_detail', kwargs={'pk': new.pk})), url)
 
     def test_other_user_cannot_edit_on_web(self):
         other = User.objects.create_user('other', password='pw-12345')
         self.client.force_login(other)
         url = reverse('post_edit', kwargs={'pk': self.post.pk})
-        self.assertEqual(self.client.get(url).status_code, 403)
-        self.assertEqual(self.client.post(url, {'title': '탈취', 'text': 'x'}).status_code, 403)
+        self.assertEqual(self.client.get(url).status_code, 404)
+        self.assertEqual(self.client.post(url, {'title': '탈취', 'text': 'x'}).status_code, 404)
         self.post.refresh_from_db()
         self.assertEqual((self.post.title, self.post.author), ('웹 글', self.user))
-        # 다른 사람 글에는 수정 버튼(수정 페이지 링크)이 보이지 않음
-        res = self.client.get(reverse('post_detail', kwargs={'pk': self.post.pk}))
-        self.assertNotContains(res, url)
-        # 작성자에게는 보임
-        self.client.force_login(self.user)
-        res = self.client.get(reverse('post_detail', kwargs={'pk': self.post.pk}))
-        self.assertContains(res, url)
-
-    def test_staff_edit_keeps_author(self):
-        admin = User.objects.create_superuser('admin2', password='pw-12345')
-        self.client.force_login(admin)
-        self.client.post(reverse('post_edit', kwargs={'pk': self.post.pk}), {'title': '관리자 수정', 'text': 'x'})
-        self.post.refresh_from_db()
-        self.assertEqual((self.post.title, self.post.author), ('관리자 수정', self.user))
 
 
 @override_settings(MEDIA_ROOT=MEDIA_ROOT)
@@ -276,6 +299,15 @@ class ImageApiTest(MediaTestMixin, TestCase):
         self.auth()
         self.assertEqual(self.client.post(self.URL, {}).status_code, 405)
 
+    def test_only_own_images(self):
+        other = User.objects.create_user('other', password='pw-12345')
+        theirs = Post.objects.create(author=other, title='남의 사진', text='x', published_date=timezone.now(),
+                                     image=make_image('o.jpg'))
+        self.auth()
+        self.assertNotIn(theirs.pk, [p['id'] for p in self.client.get(self.URL).json()])
+        self.assertEqual(self.client.get(f'{self.URL}{theirs.pk}/').status_code, 404)
+        self.assertEqual(self.client.get(f'{self.URL}{theirs.pk}/file/').status_code, 404)
+
 
 class CreateAppUserCommandTest(TestCase):
     """앱 전용 사용자 생성 명령: 관리자 아님, 비밀번호 로그인 불가, 다시 실행해도 같은 토큰"""
@@ -306,62 +338,8 @@ class CreateAppUserCommandTest(TestCase):
         call_command('create_app_user', 'appuser', stdout=io.StringIO(), stderr=io.StringIO())
         client = APIClient()
         client.credentials(HTTP_AUTHORIZATION='Token ' + Token.objects.get(user__username='appuser').key)
-        self.assertEqual(client.delete(f'{API_URL}{post.pk}/').status_code, 403)
-
-
-@override_settings(MEDIA_ROOT=MEDIA_ROOT)
-class IntrusionAlertTest(MediaTestMixin, TestCase):
-    """침입 알림 API: YOLOv5 Edge 의 새 검출만, 번호 순서로"""
-    URL = API_URL + 'alerts/'
-
-    def setUp(self):
-        self.edge = User.objects.create_user('yolo', password='pw-12345')
-        self.app = User.objects.create_user('photoviewer', password='pw-12345')
-        self.first = Post.objects.create(author=self.edge, title='bottle', text='bottle,', image=make_image('a.jpg'))
-        self.app_post = Post.objects.create(author=self.app, title='여행', text='앱에서 올린 사진')
-        self.second = Post.objects.create(author=self.edge, title='person', text='person,', image=make_image('b.jpg'))
-        self.third = Post.objects.create(author=self.edge, title='cup', text='cup,', image=make_image('c.jpg'))
-        self.client = APIClient()
-
-    def ids(self, query=''):
-        res = self.client.get(self.URL + query)
-        self.assertEqual(res.status_code, 200)
-        return [p['id'] for p in res.json()]
-
-    def test_without_after_returns_latest_detection_only(self):
-        self.assertEqual(self.ids(), [self.third.id])
-
-    def test_after_returns_newer_detections_in_order(self):
-        self.assertEqual(self.ids(f'?after={self.first.id}'), [self.second.id, self.third.id])
-
-    def test_after_latest_returns_empty(self):
-        self.assertEqual(self.ids(f'?after={self.third.id}'), [])
-
-    def test_app_posts_are_not_alerted(self):
-        self.assertNotIn(self.app_post.id, self.ids('?after=0'))
-        self.assertEqual(self.ids('?after=0'), [self.first.id, self.second.id, self.third.id])
-
-    def test_no_detections_returns_empty(self):
-        Post.objects.filter(author=self.edge).delete()
-        self.assertEqual(self.ids(), [])
-
-    def test_invalid_after_is_rejected(self):
-        for value in ('abc', '-1', '1.5', ''):
-            res = self.client.get(self.URL, {'after': value})
-            self.assertEqual(res.status_code, 400, value)
-            self.assertIn('after', res.json())
-
-    def test_very_large_after_returns_empty(self):
-        self.assertEqual(self.ids('?after=' + '9' * 30), [])
-
-    def test_response_has_absolute_image_url(self):
-        image = self.client.get(self.URL).json()[0]['image']
-        self.assertTrue(image.startswith('http://testserver/media/'), image)
-
-    def test_read_only(self):
-        token = Token.objects.create(user=self.edge)
-        self.client.credentials(HTTP_AUTHORIZATION=f'JWT {token.key}')
-        self.assertEqual(self.client.post(self.URL, {}).status_code, 405)
+        self.assertEqual(client.delete(f'{API_URL}{post.pk}/').status_code, 404)
+        self.assertTrue(Post.objects.filter(pk=post.pk).exists())
 
 
 class LoginThrottleTest(TestCase):

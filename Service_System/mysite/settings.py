@@ -145,7 +145,7 @@ REST_FRAMEWORK = {
     # 프록시(PythonAnywhere) 뒤에서도 클라이언트 IP 로 세고, X-Forwarded-For 위조로 제한을 피하지 못하게 함
     'NUM_PROXIES': 1,
 }
-# [편의기능] 침입 알림: 이 사용자(YOLOv5 Edge 전용)가 올린 글을 검출로 본다
-EDGE_USERNAME = 'yolo'
-# 웹 화면 글쓰기/수정은 로그인 필요 → 관리자 로그인 페이지로 이동
-LOGIN_URL = '/admin/login/'
+# [F3] 웹 화면은 로그인한 본인 사진만 보여 줌 → 로그인하지 않았으면 /accounts/login/ 으로 이동
+LOGIN_URL = 'login'
+LOGIN_REDIRECT_URL = '/'
+LOGOUT_REDIRECT_URL = 'login'

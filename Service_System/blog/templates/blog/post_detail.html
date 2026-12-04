@@ -2,10 +2,10 @@
 
 {% block content %}
 <article class="detail">
-    <img src="{{ post.image.url }}" class="detail-image blog-image-list" alt="{{ post.title }}">
+    <img src="{% url 'image-file' pk=post.pk %}" class="detail-image blog-image-list" alt="{{ post.title }}">
     <div class="detail-head">
         <h1>{{ post.title }}</h1>
-        {% if user == post.author or user.is_staff %}
+        {% if user == post.author %}
         <a class="btn-outline" href="{% url 'post_edit' pk=post.pk %}">수정</a>
         {% endif %}
     </div>
