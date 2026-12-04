@@ -1,0 +1,37 @@
+# OS / Office
+.DS_Store
+Thumbs.db
+~$*.docx
+~$*.pptx
+
+# 비밀 정보: 토큰·비밀번호·키는 환경변수로만 (저장소에 올리지 않음)
+.env
+*.env
+!*.env.example
+secrets.properties
+local.properties
+
+# Python
+venv/
+__pycache__/
+*.pyc
+.coverage
+htmlcov/
+
+# Django 로컬 데이터
+Service_System/db.sqlite3
+Service_System/media/images/
+Service_System/staticfiles/
+
+# YOLOv5 실행 결과·가중치
+Edge_System/yolov5/runs/
+Edge_System/yolov5/*.pt
+Edge_System/yolov5/*.onnx
+Edge_System/models_extra/*.onnx
+
+# Android
+Client_System/.gradle/
+Client_System/build/
+Client_System/app/build/
+Client_System/.idea/
+Client_System/*.iml
