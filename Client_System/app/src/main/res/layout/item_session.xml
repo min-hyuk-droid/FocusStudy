@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 최근 기록·저장된 기록 한 줄 -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="6dp"
+    android:background="@drawable/item_row"
+    android:paddingHorizontal="12dp"
+    android:paddingVertical="10dp"
+    android:textColor="@color/text_primary"
+    android:textSize="16sp" />

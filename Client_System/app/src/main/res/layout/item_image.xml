@@ -8,7 +8,7 @@
     android:orientation="vertical"
     android:padding="6dp">
 
-    <com.example.photoviewer.SquareImageView
+    <com.example.focusstudy.SquareImageView
         android:id="@+id/imageViewItem"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

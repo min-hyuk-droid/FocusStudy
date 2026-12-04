@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 타임라인 한 줄: 시각 · 종류 · 길이 (사진 있으면 눌러서 보기) -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingVertical="6dp"
+    android:textColor="@color/text_primary"
+    android:textSize="15sp" />

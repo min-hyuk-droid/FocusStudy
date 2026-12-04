@@ -111,6 +111,17 @@ class SessionApiTest(ApiTestBase):
         self.assertIsNotNone(res.json()['ended_at'])
         self.assertEqual(self.client.post(self.URL, {}, format='json').status_code, 201)
 
+    def test_android_patch_override(self):
+        """Android 앱은 POST + X-HTTP-Method-Override: PATCH 로 공부를 끝낸다"""
+        s = self.start_session()
+        res = self.client.post(f'{self.URL}{s.pk}/', {'ended': True}, format='json', HTTP_X_HTTP_METHOD_OVERRIDE='PATCH')
+        self.assertEqual(res.status_code, 200)
+        self.assertFalse(res.json()['is_active'])
+        res = self.client.post(f'{self.URL}{s.pk}/', {}, format='json', HTTP_X_HTTP_METHOD_OVERRIDE='DELETE')
+        self.assertEqual(res.status_code, 405)  # PATCH 말고는 바꾸지 않음
+        res = self.client.post('/api/settings/', {'face_blur': True}, format='json', HTTP_X_HTTP_METHOD_OVERRIDE='patch')
+        self.assertEqual(res.json(), {'face_blur': True})
+
     def test_goal_validation(self):
         for goal in (0, 24 * 60 + 1):
             self.assertEqual(self.client.post(self.URL, {'goal_minutes': goal}, format='json').status_code, 400)

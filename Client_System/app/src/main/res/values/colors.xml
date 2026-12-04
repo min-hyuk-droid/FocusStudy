@@ -13,4 +13,9 @@
     <!-- 흰 배경 위 글자로 쓸 진한 노랑(주황) - 대화상자 버튼, 링크 -->
     <color name="accent_text">#C77800</color>
     <color name="error">#D93B3B</color>
+    <!-- FocusStudy 통계 색: 순공부(노랑), 휴대폰(빨강), 자리 비움(회색) -->
+    <color name="study">#FFB020</color>
+    <color name="phone">#E0533D</color>
+    <color name="away">#B9B1A0</color>
+    <color name="check">#F2A99C</color>
 </resources>

@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ③ 세션 리포트: 순공부·집중도·휴대폰·자리 비움, 타임라인, 감지 사진(Image 목록·획득 API) -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <include layout="@layout/top_bar" />
+
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="16dp"
+            android:paddingBottom="24dp">
+
+            <TextView
+                android:id="@+id/textPeriod"
+                style="@style/Body"
+                android:textColor="@color/text_secondary" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    style="@style/Card"
+                    android:layout_width="0dp"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1">
+
+                    <TextView style="@style/CardTitle" android:text="순공부 시간" />
+
+                    <TextView android:id="@+id/textStudy" style="@style/BigNumber" />
+                </LinearLayout>
+
+                <LinearLayout
+                    style="@style/Card"
+                    android:layout_width="0dp"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1">
+
+                    <TextView style="@style/CardTitle" android:text="집중도" />
+
+                    <TextView android:id="@+id/textFocus" style="@style/BigNumber" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    style="@style/Card"
+                    android:layout_width="0dp"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1">
+
+                    <TextView style="@style/CardTitle" android:text="휴대폰 사용" />
+
+                    <TextView android:id="@+id/textPhone" style="@style/BigNumber" android:textColor="@color/phone" />
+
+                    <TextView android:id="@+id/textPhoneCount" style="@style/StatLabel" />
+                </LinearLayout>
+
+                <LinearLayout
+                    style="@style/Card"
+                    android:layout_width="0dp"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1">
+
+                    <TextView style="@style/CardTitle" android:text="자리 비움" />
+
+                    <TextView android:id="@+id/textAway" style="@style/BigNumber" android:textColor="@color/text_secondary" />
+
+                    <TextView android:id="@+id/textAwayCount" style="@style/StatLabel" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout style="@style/Card">
+
+                <TextView
+                    android:id="@+id/textGoalResult"
+                    style="@style/Body" />
+
+                <TextView
+                    style="@style/StatLabel"
+                    android:layout_marginTop="4dp"
+                    android:text="순공부 = 세션 − 자리 비움 − 휴대폰(30초 초과) · 집중도 = 순공부 ÷ (세션 − 자리 비움). 30초 이하 짧은 확인은 공부로 인정합니다." />
+            </LinearLayout>
+
+            <LinearLayout style="@style/Card">
+
+                <TextView style="@style/CardTitle" android:text="타임라인" />
+
+                <com.example.focusstudy.TimelineView
+                    android:id="@+id/timeline"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp" />
+
+                <TextView
+                    style="@style/StatLabel"
+                    android:layout_marginTop="4dp"
+                    android:text="노랑 공부 · 빨강 휴대폰 사용 · 연한 빨강 짧은 확인 · 회색 자리 비움" />
+
+                <LinearLayout
+                    android:id="@+id/listEvents"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:orientation="vertical" />
+            </LinearLayout>
+
+            <TextView
+                style="@style/CardTitle"
+                android:layout_marginTop="16dp"
+                android:text="감지 사진 (본인만 볼 수 있음)" />
+
+            <TextView
+                android:id="@+id/textPhotosEmpty"
+                style="@style/Body"
+                android:layout_marginTop="6dp"
+                android:textColor="@color/text_secondary"
+                android:visibility="gone" />
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/recyclerPhotos"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:nestedScrollingEnabled="false" />
+
+            <TextView
+                android:id="@+id/textStatus"
+                style="@style/StatLabel"
+                android:layout_marginTop="12dp" />
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+</LinearLayout>

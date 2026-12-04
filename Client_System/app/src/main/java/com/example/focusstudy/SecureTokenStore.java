@@ -1,4 +1,4 @@
-package com.example.photoviewer;
+package com.example.focusstudy;
 
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -22,7 +22,7 @@ import javax.crypto.spec.GCMParameterSpec;
  */
 public final class SecureTokenStore {
     private static final String KEYSTORE = "AndroidKeyStore";
-    private static final String KEY_ALIAS = "photoviewer_token_key";
+    private static final String KEY_ALIAS = "focusstudy_token_key";
     private static final String TRANSFORM = "AES/GCM/NoPadding";
     private static final int TAG_BITS = 128;
 

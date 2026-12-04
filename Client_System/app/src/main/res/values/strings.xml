@@ -1,10 +1,3 @@
 <resources>
-    <string name="app_name">PhotoViewer</string>
-    <string name="sync">동기화</string>
-    <string name="upload">새로운 이미지 게시</string>
-    <string name="search_hint">제목, 내용 검색</string>
-    <string name="search">검색</string>
-    <string name="monitor_start">알림 켜기</string>
-    <string name="monitor_stop">알림 끄기</string>
-    <string name="alert_history">기록</string>
+    <string name="app_name">FocusStudy</string>
 </resources>

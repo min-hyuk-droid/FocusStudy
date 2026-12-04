@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ④ 주간 통계: 요일별 순공부·휴대폰 시간, 흐트러지는 시간대 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <include layout="@layout/top_bar" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="16dp"
+            android:paddingBottom="24dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnPrevWeek"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="◀ 지난주"
+                    android:textColor="@color/accent_text" />
+
+                <TextView
+                    android:id="@+id/textWeek"
+                    style="@style/Body"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:gravity="center" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnNextWeek"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="다음주 ▶"
+                    android:textColor="@color/accent_text" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/Card">
+
+                <TextView style="@style/CardTitle" android:text="요일별 공부·휴대폰 시간" />
+
+                <com.example.focusstudy.BarChartView
+                    android:id="@+id/chart"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp" />
+
+                <TextView
+                    style="@style/StatLabel"
+                    android:text="노랑 순공부 · 빨강 휴대폰 사용(30초 초과)" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/Card">
+
+                <TextView style="@style/CardTitle" android:text="이번 주 요약" />
+
+                <TextView
+                    android:id="@+id/textSummary"
+                    style="@style/Body"
+                    android:layout_marginTop="4dp"
+                    android:lineSpacingExtra="4dp" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/Card">
+
+                <TextView style="@style/CardTitle" android:text="집중이 흐트러지는 시간대" />
+
+                <TextView
+                    android:id="@+id/textHour"
+                    style="@style/BigNumber"
+                    android:layout_marginTop="4dp" />
+
+                <TextView
+                    android:id="@+id/textHourDetail"
+                    style="@style/StatLabel" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/textStatus"
+                style="@style/StatLabel"
+                android:layout_marginTop="12dp" />
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

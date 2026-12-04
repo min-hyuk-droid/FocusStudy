@@ -1,4 +1,4 @@
-package com.example.photoviewer;
+package com.example.focusstudy;
 
 import android.content.Context;
 import android.util.AttributeSet;
