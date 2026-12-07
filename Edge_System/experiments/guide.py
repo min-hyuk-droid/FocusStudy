@@ -79,7 +79,7 @@ class Guide:
         self.show_intro()
 
     def show_intro(self):
-        self.head.config(text=f'모두 {len(STEPS)}단계 · 약 20분')
+        self.head.config(text=f'모두 {len(STEPS)}단계 · 약 {max(1, round(len(STEPS) * 50 / 60))}분')
         self.title.config(text='카메라 확인')
         self.body.config(text='웹캠 화면에 본인만 보이는지 확인하세요\n(뒤쪽에 다른 사람이 없어야 합니다)\n사진·영상은 저장하지 않고 상자 좌표만 기록합니다')
         self.status.config(text='준비되면 스페이스')
@@ -167,4 +167,7 @@ class Guide:
 
 
 if __name__ == '__main__':
+    # usage: guide.py [markers.csv] [단계 id ...]   예) guide.py base.csv C1 A1-1 A3-3 A5-5  (ch08 기본 시스템 짧은 실행)
+    if len(sys.argv) > 2:
+        STEPS[:] = [s for s in STEPS if s[0] in sys.argv[2:]]
     Guide(sys.argv[1] if len(sys.argv) > 1 else 'markers.csv').run()

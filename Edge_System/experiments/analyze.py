@@ -9,6 +9,7 @@
   B  정해진 시간(10·20·30·40초)만 들었을 때의 측정 오차 = 이 계측기의 노이즈
   C  장면별(휴대폰 없음·책상 위·책상에서 만지기·손에 들기) 검출률과 판정, 상자 위치·크기·움직임,
      후보 필터(움직임·위치)를 켰을 때 장면별 판정
+  D  같은 프레임 기록을 ch08 기본 시스템 규칙(직전 프레임에 없던 클래스가 보이면 게시)으로 재생 -> 게시 수 비교
 결과: <out>/summary.md, markers_result.csv, fig_*.png
 
 usage: python analyze.py frames.csv markers.csv [-o results]
@@ -109,6 +110,18 @@ def judge(frames, obs, idx, cfg, phone=None):
     sub = [frames[i] for i in idx]
     types = {e.type for e in replay(sub, [obs[i] for i in idx], cfg, None if phone is None else [phone[i] for i in idx])}
     return '사용 알림' if 'phone_start' in types else ('짧은 확인' if 'short_check' in types else '-')
+
+
+def ch08_posts(frames, cls):
+    """ch08 기본 시스템(changedetection.py 원래 add()): 직전 프레임에 없던 클래스가 이번 프레임에 있으면 게시.
+    위치·신뢰도(detect.py 0.25 이상이면 모두)·지속 시간을 보지 않는다 -> 게시 시각 목록"""
+    posts, prev = [], False
+    for fr in frames:
+        now = any(c == cls for c, _, _ in fr.boxes)
+        if now and not prev:
+            posts.append(fr.t)
+        prev = now
+    return posts
 
 
 # ---- 휴대폰 상자 특징 ----
@@ -316,6 +329,26 @@ def run(frames_path, markers_path, out):
                       f" | {sum(m['id'] in flag for m in long_holds)}/{len(long_holds)} | {sum(m['id'] in flag for m in uses)}/{len(uses)} |")
         md.append('')
 
+    # D. ch08 기본 시스템과 비교 (같은 입력)
+    base_phone, base_person = ch08_posts(frames, CELL_PHONE), ch08_posts(frames, PERSON)
+    alerts = [e.at for e in replay(frames, obs, cfg) if e.type == 'phone_start']
+    minutes = (frames[-1].t - frames[0].t) / 60
+    ch08 = {'minutes': minutes, 'phone': len(base_phone), 'person': len(base_person), 'alerts': len(alerts), 'steps': []}
+    md += ['## D. ch08 기본 시스템과 비교 (같은 프레임 기록을 두 규칙으로 재생)', '',
+           f'- 기록 {minutes:.1f}분 전체: ch08 규칙 게시 휴대폰 {len(base_phone)}건 + 사람 {len(base_person)}건'
+           f' / FocusStudy 사용 알림 {len(alerts)}건', '',
+           '| 단계 | ch08 휴대폰 게시 | ch08 사람 게시 | FocusStudy 사용 알림 |', '|---|---|---|---|']
+    for m in markers:
+        row = (m, sum(in_window(m, t) for t in base_phone), sum(in_window(m, t) for t in base_person),
+               sum(in_window(m, t) for t in alerts))
+        ch08['steps'].append(row)
+        md.append(f"| {m['id']} {m['label']} | {row[1]} | {row[2]} | {row[3]} |")
+    for group, name in (('C', '장면'), ('B', '정해진 시간'), ('A', '자연 행동')):
+        rows = [r for r in ch08['steps'] if r[0]['group'] == group]
+        if rows:
+            md.append(f'| **{name} 합계** | **{sum(r[1] for r in rows)}** | **{sum(r[2] for r in rows)}** | **{sum(r[3] for r in rows)}** |')
+    md.append('')
+
     with open(out / 'markers_result.csv', 'w', newline='', encoding='utf-8-sig') as f:
         w = csv.writer(f)
         w.writerow(['id', 'group', 'label', 'planned_s', 'step_s', 'measured_s', 'episodes', 'detect_rate'])
@@ -324,7 +357,7 @@ def run(frames_path, markers_path, out):
                         '' if m['measured'] is None else f"{m['measured']:.2f}", len(m['episodes']), f"{m['detect_rate']:.3f}"])
     (out / 'summary.md').write_text('\n'.join(md) + '\n', encoding='utf-8')
     charts(out, cfg, acts, sweep, holds, scene_rows)
-    return {'acts': acts, 'sweep': sweep, 'holds': holds, 'errors': errs, 'scenes': scene_rows}
+    return {'acts': acts, 'sweep': sweep, 'holds': holds, 'errors': errs, 'scenes': scene_rows, 'ch08': ch08}
 
 
 # ---- 그림 (보고서용 PNG) ----

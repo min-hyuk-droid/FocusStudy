@@ -124,6 +124,16 @@ class AnalyzeTest(unittest.TestCase):
         self.assertTrue(cells[ids.index('C4')].startswith('사용 알림'))   # 손에 든 휴대폰은 그대로
         self.assertEqual(cells[-2], '1/1')                                 # B 40초 들기 알림 유지
 
+    def test_ch08_baseline_posts_on_every_flicker(self):
+        c = self.r['ch08']
+        steps = {m['id']: (phone, person, alert) for m, phone, person, alert in c['steps']}
+        self.assertEqual(c['person'], 1)               # 본인은 계속 보이므로 처음 한 번만
+        self.assertEqual(steps['C0'][0], 0)
+        self.assertGreater(steps['A1-1'][0], 1)        # 검출이 70%로 끊기면 3초 확인에도 여러 번 게시
+        self.assertEqual(steps['A1-1'][2], 0)          # FocusStudy 는 짧은 확인에 알림 없음
+        self.assertEqual(steps['A5-5'][2], 1)          # 딴짓 55초는 알림 1번
+        self.assertGreater(c['phone'], 10 * c['alerts'])
+
     def test_outputs(self):
         for name in ('summary.md', 'markers_result.csv', 'fig_action_durations.png', 'fig_grace_sweep.png',
                      'fig_timed_holds.png', 'fig_scenes.png'):
