@@ -41,7 +41,7 @@ venv\Scripts\python manage.py test blog focus              # 서버 테스트
 
 | 환경변수 | 설명 |
 |---|---|
-| `DJANGO_SECRET_KEY` | 배포 서버 비밀키 (저장소에 넣지 않음) |
+| `DJANGO_SECRET_KEY` | 비밀키 (저장소에 넣지 않음). 배포 서버는 필수, 로컬(DEBUG)에서 비우면 실행할 때마다 임시 키 |
 | `DJANGO_DEBUG` | 배포 서버는 `False` |
 
 배포(PythonAnywhere): 업로드 사진 폴더 `/media/` 는 Static files 에 연결하지 않는다. 사진은 로그인한 본인만

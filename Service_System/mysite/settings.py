@@ -13,6 +13,9 @@ https://docs.djangoproject.com/en/6.0/ref/settings/
 import os
 from pathlib import Path
 
+from django.core.exceptions import ImproperlyConfigured
+from django.core.management.utils import get_random_secret_key
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -20,12 +23,17 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/
 
-# SECURITY WARNING: keep the secret key used in production secret!
-# 배포 서버(PythonAnywhere)는 WSGI 파일에서 환경변수로 비밀키와 DEBUG=False 를 지정한다
-SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', 'local-dev-placeholder')
-
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.environ.get('DJANGO_DEBUG', 'True') == 'True'
+
+# SECURITY WARNING: keep the secret key used in production secret!
+# 비밀키는 저장소에 두지 않는다. 배포 서버(PythonAnywhere)는 WSGI 파일에서 환경변수로 지정하고,
+# 로컬 개발(DEBUG)에서 비어 있으면 실행할 때마다 임시 키를 만든다
+SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', '')
+if not SECRET_KEY:
+    if not DEBUG:
+        raise ImproperlyConfigured('DJANGO_SECRET_KEY 환경변수가 필요합니다')
+    SECRET_KEY = get_random_secret_key()
 
 ALLOWED_HOSTS = ['127.0.0.1', 'localhost', '10.0.2.2', '.pythonanywhere.com']
 

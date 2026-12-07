@@ -11,6 +11,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.io.UnsupportedEncodingException;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
@@ -50,8 +51,8 @@ public final class Api {
 
     /** POST /api-token-auth/ → 토큰 */
     public static String login(String baseUrl, String username, String password) throws ApiException {
-        String form = "username=" + URLEncoder.encode(username, StandardCharsets.UTF_8)
-                + "&password=" + URLEncoder.encode(password, StandardCharsets.UTF_8);
+        String form = "username=" + enc(username)
+                + "&password=" + enc(password);
         byte[] body = send(baseUrl + "/api-token-auth/", "POST", null,
                 "application/x-www-form-urlencoded", form.getBytes(StandardCharsets.UTF_8));
         try {
@@ -124,9 +125,18 @@ public final class Api {
             }
             sb.append(sb.length() == 0 ? '?' : '&')
                     .append(pairs[i]).append('=')
-                    .append(URLEncoder.encode(pairs[i + 1], StandardCharsets.UTF_8));
+                    .append(enc(pairs[i + 1]));
         }
         return sb.toString();
+    }
+
+    /** encode(String, Charset) 는 API 33 부터라 minSdk 24 기기에서 멈춘다 -> 문자열 인코딩 이름을 쓴다 */
+    static String enc(String s) {
+        try {
+            return URLEncoder.encode(s, "UTF-8");
+        } catch (UnsupportedEncodingException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     private JSONObject object(String method, String path, String json) throws ApiException {
