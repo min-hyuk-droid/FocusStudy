@@ -86,6 +86,24 @@ venv\Scripts\python -m unittest test_focus_tracker test_face_blur              #
 | `SESSION_POLL` | 진행 중 세션 확인 주기(초), 기본 5 |
 | `PHONE_CONF` `PERSON_CONF` `N_FRAMES` `PHONE_GRACE` `PHONE_GONE` `AWAY_AFTER` `SELF_MIN_AREA` `SELF_CENTER` `PHONE_MARGIN` | 판정 값 조정 (`focus_tracker.py` 의 `FocusConfig`) |
 | `FACE_MODEL` `FACE_SCORE` | 얼굴 검출 모델 경로, 신뢰도 하한 |
+| `FOCUS_EXPERIMENT` | `1` 이면 실험 모드: 서버 없이 판정만, 사진 저장·게시 안 함 |
+| `FOCUS_LOG` | 프레임 기록 CSV 경로 (`1` 이면 `runs/focus_logs/`). 상자 좌표와 판정만 남기고 영상은 남기지 않음 |
+
+### 실측 실험: 30초 유예의 근거, 책상 위 / 손에 든 휴대폰 구분
+
+`Edge_System/experiments/` — 안내 창(`guide.py`, 맨 앞에 뜨고 신호음으로 단계 안내)을 따라
+장면 6개(C), 정해진 시간 들기 8번(B), 자연 행동 13번(A)을 하고, 프레임 기록을 같은 판정기로 다시 재생해 분석한다.
+
+```powershell
+cd Edge_System\yolov5
+$env:FOCUS_EXPERIMENT='1'; $env:FOCUS_LOG='..\experiments\data\frames.csv'
+venv\Scripts\python detect.py --weights yolov5s.pt --source 0 --classes 0 67 --nosave --view-img
+# 다른 터미널에서 (스페이스: 시작/완료, S: 건너뛰기, Esc: 끝내기)
+venv\Scripts\python ..\experiments\guide.py ..\experiments\data\markers.csv
+# 끝난 뒤
+venv\Scripts\python ..\experiments\analyze.py ..\experiments\data\frames.csv ..\experiments\data\markers.csv -o ..\experiments\results
+cd ..\experiments; ..\yolov5\venv\Scripts\python -m unittest test_analyze   # 가상 기록으로 분석 스크립트 검증
+```
 
 ## Client_System (Android)
 
