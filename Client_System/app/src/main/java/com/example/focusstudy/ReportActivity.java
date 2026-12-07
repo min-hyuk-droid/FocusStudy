@@ -92,10 +92,10 @@ public class ReportActivity extends AppCompatActivity {
                 }
                 runOnUiThread(() -> {
                     showPhotos(items);
-                    textStatus.setText(account.serverName() + " 서버 · 기기에 저장됨 (오프라인으로 다시 볼 수 있음)");
+                    textStatus.setText(account.serverName() + " 서버 · " + account.username() + " · 기기에 저장됨 (오프라인으로 다시 볼 수 있음)");
                 });
             } catch (Api.ApiException e) {
-                runOnUiThread(() -> showSaved("서버에 연결할 수 없어 저장된 기록을 보여 줍니다: " + e.getMessage()));
+                runOnUiThread(() -> showSaved(account.username() + " · 서버에 연결할 수 없어 저장된 기록을 보여 줍니다: " + e.getMessage()));
             } catch (JSONException e) {
                 runOnUiThread(() -> textStatus.setText("서버 응답 형식 오류"));
             }

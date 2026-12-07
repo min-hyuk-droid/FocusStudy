@@ -24,7 +24,7 @@ public class HistoryActivity extends AppCompatActivity {
         setContentView(R.layout.activity_history);
         account = new Account(this);
         store = new ReportStore(this);
-        ((TextView) findViewById(R.id.textScreenTitle)).setText("저장된 기록 (" + account.serverName() + ")");
+        ((TextView) findViewById(R.id.textScreenTitle)).setText("저장된 기록 (" + account.serverName() + " · " + account.username() + ")");
         findViewById(R.id.btnBack).setOnClickListener(v -> finish());
     }
 
