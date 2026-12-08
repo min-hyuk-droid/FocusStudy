@@ -127,7 +127,7 @@ class FocusDetection(ChangeDetection):
                                   'published_date': now.astimezone().isoformat()},
                             files={'image': (os.path.basename(path), jpg, 'image/jpeg')})
         res.raise_for_status()
-        return res.json()['id']
+        return res.json()['id'], title  # 제목도 돌려줘 터미널에 같은 게시물임을 표시
 
     def _report(self, session_id, event, save_dir):
         body = {'type': event.type, 'at': iso(event.at)}
@@ -139,8 +139,8 @@ class FocusDetection(ChangeDetection):
             if frame is not None and self.face_blur:
                 frame, photo = self._blur(frame)
             if frame is not None:
-                body['image'] = self._post_photo(session_id, frame, save_dir)
-                photo += f' 사진 #{body["image"]}'
+                body['image'], title = self._post_photo(session_id, frame, save_dir)
+                photo += f' 사진 #{body["image"]} "{title}"'
             res = requests.post(f'{self.HOST}/api/sessions/{session_id}/events/', json=body,
                                 headers=self.headers, timeout=10)
             print(f'[FocusStudy] {clock(time.time())} 세션 {session_id} {event} (시각 {clock(event.at)}){photo} -> {res.status_code}')
