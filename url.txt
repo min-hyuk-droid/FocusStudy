@@ -1,0 +1,18 @@
+서비스 URL : https://smh0927.pythonanywhere.com/
+소스코드 git 주소 : https://github.com/min-hyuk-droid/FocusStudy
+
+[조회용 계정] F3(사진은 본인만 조회) 때문에 로그인이 필요합니다. 데모 기록·사진은 모두 이 계정의 것입니다.
+  아이디   : student5607
+  비밀번호 : qwer1234!
+  (채점용 일반 사용자, 관리자 아님. 자기 기록만 조회·작성할 수 있음)
+
+[로그인 후 확인할 주소]
+  웹 로그인            : https://smh0927.pythonanywhere.com/accounts/login/
+  감지 사진 목록(웹)   : https://smh0927.pythonanywhere.com/
+  Image 목록 API       : https://smh0927.pythonanywhere.com/api/images/
+  공부 세션 목록 API   : https://smh0927.pythonanywhere.com/api/sessions/
+  일별 통계 API        : https://smh0927.pythonanywhere.com/api/stats/daily/
+  게시물(Post) API     : https://smh0927.pythonanywhere.com/api_root/Post/
+  (API 는 웹에서 로그인한 뒤 같은 브라우저로 열면 보입니다. 로그인하지 않으면 401)
+
+[Android 앱] 앱 위쪽에서 "클라우드"를 고르고 같은 계정으로 로그인합니다.
